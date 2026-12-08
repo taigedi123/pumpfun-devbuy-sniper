@@ -217,11 +217,23 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
       for (const e of batch.events) {
         if (e.event === 'CreateEvent') {
           const c = coinOf(e.mint);
+          // A CreateEvent opens a new curve: any state from an earlier life
+          // of this mint (a resampled dataset can replay one) is stale.
           c.created = e.slot;
           c.creator = e.creator;
           c.vq0 = Number(e.virtual_quote_reserves);
           c.vt0 = Number(e.virtual_token_reserves);
+          c.devBuy = 0;
+          c.devSold = false;
+          c.buyers = new Set();
+          c.bought = 0;
+          c.sold = 0;
+          c.bigSellShare = 0;
+          c.recent = [];
           c.lastTradeSlot = e.slot;
+          c.entries = 0;
+          c.lastExit = -1e12;
+          c.done = false;
         } else if (e.event === 'TradeEvent') {
           const c = coinOf(e.mint);
           const sol = Number(e.sol_amount) / LAMPORTS;
